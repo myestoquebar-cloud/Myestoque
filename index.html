@@ -244,6 +244,17 @@ const fbErr=e=>{const c=(e&&e.code)||'';return c.includes('permission')?'Sem per
 
 // ---------------- telas de entrada ----------------
 function logoImg(cls){return '<img class="'+(cls||'logo')+'" src="icon-192.png" alt="My Drinks">'}
+let instEvt=null;
+const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+function instHtml(){
+  if(standalone())return '';
+  if(instEvt)return '<button class="btn pri" data-act="install" style="width:100%">📲 Instalar o app no celular</button>';
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent))return '<p class="small mut" style="text-align:center">Para instalar no iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>';
+  return '<p class="small mut" style="text-align:center">Para instalar: menu ⋮ do Chrome › Instalar app.</p>';
+}
+function updInst(){const e=$('inst');if(e)e.innerHTML=instHtml()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;updInst()});
+addEventListener('appinstalled',()=>{instEvt=null;updInst();toast('App instalado!')});
 function show(s){screen=s;$('fab').hidden=true;const R=$('root');
   if(s==='loading'){R.innerHTML='<div class="screen">'+logoImg('logo big')+'<p class="mut" style="text-align:center">Carregando…</p></div>';return}
   if(s==='neterr'){R.innerHTML='<div class="screen">'+logoImg('logo big')+'<h2>Sem conexão</h2><p class="mut" style="text-align:center">Não consegui carregar. Confira a internet e tente de novo.</p><button class="btn pri" data-act="reload">Tentar de novo</button></div>';return}
@@ -256,8 +267,8 @@ function show(s){screen=s;$('fab').hidden=true;const R=$('root');
     $('firstForm').onsubmit=e=>{e.preventDefault();createOwner(new FormData(e.target))};return}
   if(s==='login'){R.innerHTML='<div class="screen">'+logoImg('logo big')+'<h2>Estoque My Drinks</h2>'+
     '<form class="card" id="loginForm"><label class="f">Usuário<input name="login" required autocapitalize="none" autocomplete="username"></label><label class="f">Senha<input name="senha" type="password" required autocomplete="current-password"></label><p class="err" id="loginErr"></p><button class="btn pri">Entrar</button></form>'+
-    '<p class="small mut" style="text-align:center">Esqueceu a senha? Peça ao gerente um login novo.</p></div>';
-    $('loginForm').onsubmit=e=>{e.preventDefault();login(new FormData(e.target))};return}
+    '<div id="inst"></div><p class="small mut" style="text-align:center">Esqueceu a senha? Peça ao gerente um login novo.</p></div>';
+    updInst();$('loginForm').onsubmit=e=>{e.preventDefault();login(new FormData(e.target))};return}
   if(s==='noaccess'){R.innerHTML='<div class="screen">'+logoImg('logo big')+'<h2>Sem acesso</h2><p class="mut" style="text-align:center">Este login está desativado ou ainda não foi liberado. Fale com o gerente.</p><button class="btn" data-act="logout">Sair</button></div>';return}
   if(s==='app')render();
 }
@@ -341,6 +352,7 @@ function render(){
   $('root').innerHTML=h;
   if(qi!=null){const n=$('q');n.focus();n.setSelectionRange(qi,qi)}
   const qe=$('q');if(qe)qe.oninput=()=>{q=qe.value;render()};
+  updInst();
   $('fab').hidden=!(mgr&&view==='estoque');
 }
 function viewArea(a){
@@ -389,7 +401,7 @@ function viewHist(){
 function teamLink(){return location.origin+location.pathname+'#c='+b64e(JSON.stringify(cfg))}
 function viewTeam(){
   const us=Object.entries(USERS).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'','pt-BR'));
-  let h='<div class="list"><h3 style="margin-top:4px">Unidades</h3></div><p class="small mut" style="margin:0 0 8px">Aparecem na hora de cadastrar um item e em "Vem em" (caixa, fardo…).</p><div class="checks" style="margin-bottom:8px">'+unitsList().map(u=>'<span class="area" style="cursor:default">'+esc(u)+' <button data-act="unitdel" data-v="'+esc(u)+'" aria-label="Tirar '+esc(u)+'" style="border:0;background:none;color:var(--mut);font-size:17px;cursor:pointer;padding:0 0 0 4px">×</button></span>').join('')+'</div>';
+  let h='<div id="inst" style="margin-bottom:8px"></div><div class="list"><h3 style="margin-top:4px">Unidades</h3></div><p class="small mut" style="margin:0 0 8px">Aparecem na hora de cadastrar um item e em "Vem em" (caixa, fardo…).</p><div class="checks" style="margin-bottom:8px">'+unitsList().map(u=>'<span class="area" style="cursor:default">'+esc(u)+' <button data-act="unitdel" data-v="'+esc(u)+'" aria-label="Tirar '+esc(u)+'" style="border:0;background:none;color:var(--mut);font-size:17px;cursor:pointer;padding:0 0 0 4px">×</button></span>').join('')+'</div>';
   h+='<div class="bar2"><input id="newUnit" maxlength="20" placeholder="Nova unidade, ex.: engradado" aria-label="Nova unidade"><button class="btn" data-act="unitadd">Adicionar</button></div>';
   h+='<div class="list"><h3>Zerar estoque</h3></div><p class="small mut" style="margin:0 0 8px">Volta as quantidades para 0, por área. Itens, mínimos e preços continuam.</p><button class="btn danger" data-act="zerar" style="width:100%">Zerar estoque…</button>';
   h+='<div class="list"><h3>Equipe</h3></div>';
@@ -565,6 +577,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,i=ITEMS[b.dataset.id];
   if(a==='nav'){view=b.dataset.v;q='';render();window.scrollTo(0,0)}
+  else if(a==='install'&&instEvt){const ev=instEvt;ev.prompt();ev.userChoice.then(()=>{instEvt=null;updInst()}).catch(()=>{})}
   else if(a==='zerar'&&isMgr())zerarDlg();
   else if(a==='unitadd'&&isMgr()){const v=String($('newUnit').value||'').trim().toLowerCase().slice(0,20);if(!v)return;const L=unitsList().slice();if(L.includes(v)){toast('Essa unidade já existe');return}L.push(v);saveUnits(L);toast('Unidade '+v+' adicionada')}
   else if(a==='unitdel'&&isMgr()){const L=unitsList().filter(u=>u!==b.dataset.v);if(L.length)saveUnits(L)}
