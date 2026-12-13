@@ -156,7 +156,7 @@ header.appbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;hei
 (function(){
 'use strict';
 const FB_V='10.12.2',B='https://www.gstatic.com/firebasejs/'+FB_V+'/',DOM='@mydrinks-estoque.app',CFGK='mde-cfg-v1';
-const RULES="rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signed() { return request.auth != null; }\n    function ownerDoc() { return /databases/$(database)/documents/meta/owner; }\n    function userDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }\n    function isOwner() { return signed() && exists(ownerDoc()) && get(ownerDoc()).data.uid == request.auth.uid; }\n    function active() { return signed() && exists(userDoc()) && get(userDoc()).data.ativo == true; }\n    function isMgr() { return isOwner() || (active() && get(userDoc()).data.papel == 'gerente'); }\n    function canArea(a) { return isMgr() || (active() && a in get(userDoc()).data.areas); }\n    function okItem(d) {\n      return d.keys().hasOnly(['area', 'cat', 'nome', 'un', 'min', 'qtd', 'at', 'by', 'custo', 'emb', 'embQ'])\n        && (!('custo' in d) || (d.custo is number && d.custo >= 0))\n        && (!('emb' in d) || (d.emb is string && d.emb.size() \u003c= 20 && d.embQ is number && d.embQ > 0))\n        && d.area in ['bar', 'cozinha', 'geral'] && d.nome is string && d.nome.size() > 0 && d.nome.size() \u003c= 60\n        && d.cat is string && d.cat.size() \u003c= 40 && d.un is string && d.un.size() \u003c= 10\n        && d.min is number && d.min >= 0 && d.qtd is number && d.qtd >= 0;\n    }\n\n    match /meta/owner {\n      allow read: if true;\n      allow create: if signed() && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['uid', 't']);\n    }\n    match /users/{uid} {\n      allow read: if isMgr() || (signed() && request.auth.uid == uid);\n      allow create, update: if isMgr()\n        && request.resource.data.keys().hasOnly(['nome', 'login', 'papel', 'areas', 'ativo', 't'])\n        && request.resource.data.papel in ['gerente', 'equipe'] && request.resource.data.areas is list\n        && request.resource.data.ativo is bool\n        && (uid != get(ownerDoc()).data.uid || (request.resource.data.ativo == true && request.resource.data.papel == 'gerente'));\n      allow delete: if false;\n    }\n    match /config/{d} {\n      allow read: if signed();\n      allow write: if isMgr();\n    }\n    match /items/{id} {\n      allow read: if canArea(resource.data.area);\n      allow create: if isMgr() && okItem(request.resource.data);\n      allow delete: if isMgr();\n      allow update: if okItem(request.resource.data) && (isMgr()\n        || (canArea(resource.data.area)\n          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qtd', 'at', 'by'])));\n    }\n    match /mov/{id} {\n      allow read: if isMgr();\n      allow create: if (active() || isOwner()) && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'item', 'nome', 'area', 'tipo', 'qtd', 'un', 'custo', 'obs'])\n        && request.resource.data.tipo in ['compra', 'perda', 'casa']\n        && request.resource.data.qtd is number && request.resource.data.qtd > 0\n        && request.resource.data.custo is number && request.resource.data.obs is string && request.resource.data.obs.size() \u003c= 60;\n      allow update, delete: if false;\n    }\n    match /log/{id} {\n      allow read: if isMgr();\n      allow create: if (active() || isOwner()) && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'item', 'nome', 'area', 'antes', 'depois', 'tipo']);\n      allow update, delete: if false;\n    }\n  }\n}\n";
+const RULES="rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    function signed() { return request.auth != null; }\n    function ownerDoc() { return /databases/$(database)/documents/meta/owner; }\n    function userDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }\n    function isOwner() { return signed() && exists(ownerDoc()) && get(ownerDoc()).data.uid == request.auth.uid; }\n    function active() { return signed() && exists(userDoc()) && get(userDoc()).data.ativo == true; }\n    function isMgr() { return isOwner() || (active() && get(userDoc()).data.papel == 'gerente'); }\n    function canArea(a) { return isMgr() || (active() && a in get(userDoc()).data.areas); }\n    function okItem(d) {\n      return d.keys().hasOnly(['area', 'cat', 'nome', 'un', 'min', 'qtd', 'at', 'by', 'custo', 'emb', 'embQ'])\n        && (!('custo' in d) || (d.custo is number && d.custo >= 0))\n        && (!('emb' in d) || (d.emb is string && d.emb.size() \u003c= 20 && d.embQ is number && d.embQ > 0))\n        && d.area in ['bar', 'cozinha', 'geral'] && d.nome is string && d.nome.size() > 0 && d.nome.size() \u003c= 60\n        && d.cat is string && d.cat.size() \u003c= 40 && d.un is string && d.un.size() \u003c= 10\n        && d.min is number && d.min >= 0 && d.qtd is number && d.qtd >= 0;\n    }\n\n    match /meta/owner {\n      allow read: if true;\n      allow create: if signed() && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['uid', 't']);\n    }\n    match /users/{uid} {\n      allow read: if isMgr() || (signed() && request.auth.uid == uid);\n      allow create, update: if isMgr()\n        && request.resource.data.keys().hasOnly(['nome', 'login', 'papel', 'areas', 'ativo', 't'])\n        && request.resource.data.papel in ['gerente', 'equipe'] && request.resource.data.areas is list\n        && request.resource.data.ativo is bool\n        && (uid != get(ownerDoc()).data.uid || (request.resource.data.ativo == true && request.resource.data.papel == 'gerente'));\n      allow delete: if false;\n    }\n    match /config/{d} {\n      allow read: if signed();\n      allow write: if isMgr();\n    }\n    match /items/{id} {\n      allow read: if canArea(resource.data.area);\n      allow create: if isMgr() && okItem(request.resource.data);\n      allow delete: if isMgr();\n      allow update: if okItem(request.resource.data) && (isMgr()\n        || (canArea(resource.data.area)\n          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qtd', 'at', 'by'])));\n    }\n    match /compras/{id} {\n      allow read: if canArea(resource.data.area);\n      allow create: if canArea(request.resource.data.area) && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'area', 'item', 'nome', 'qtd', 'un', 'obs'])\n        && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() \u003c= 60\n        && request.resource.data.qtd is number && request.resource.data.qtd > 0\n        && request.resource.data.un is string && request.resource.data.un.size() \u003c= 20\n        && request.resource.data.obs is string && request.resource.data.obs.size() \u003c= 60;\n      allow delete: if canArea(resource.data.area);\n      allow update: if false;\n    }\n    match /mov/{id} {\n      allow read: if isMgr();\n      allow create: if (active() || isOwner()) && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'item', 'nome', 'area', 'tipo', 'qtd', 'un', 'custo', 'obs'])\n        && request.resource.data.tipo in ['compra', 'perda', 'casa']\n        && request.resource.data.qtd is number && request.resource.data.qtd > 0\n        && request.resource.data.custo is number && request.resource.data.obs is string && request.resource.data.obs.size() \u003c= 60;\n      allow update, delete: if false;\n    }\n    match /log/{id} {\n      allow read: if isMgr();\n      allow create: if (active() || isOwner()) && request.resource.data.uid == request.auth.uid\n        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'item', 'nome', 'area', 'antes', 'depois', 'tipo']);\n      allow update, delete: if false;\n    }\n  }\n}\n";
 const AREAS={bar:{nome:'Bar',cor:'var(--v)'},cozinha:{nome:'Cozinha',cor:'var(--o)'},geral:{nome:'Estoque geral',cor:'var(--b)'}};
 const AK=Object.keys(AREAS);
 const UNITS={un:'un',kg:'kg',l:'L',gf:'garrafa',fr:'frasco',lata:'lata',pct:'pacote',maço:'maço',saco:'saco',porção:'porção',pote:'pote',cx:'caixa'};
@@ -222,7 +222,7 @@ const monthStart=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMo
 const TIPO={zerar:'zerou',mais:'pôs',menos:'tirou',contagem:'contou',novo:'criou',editar:'editou',excluir:'excluiu',compra:'chegou compra',perda:'perda',casa:'consumo da casa'};
 
 let cfg=readCfg(),F=null,app=null,auth=null,db=null,me=null,creating=false,screen='loading';
-let ITEMS={},LOG=[],MOV=[],histF='tudo',USERS={},unsubUser=null,unsubData=[],view='estoque',area=null,q='',online=navigator.onLine;
+let ITEMS={},PED={},LOG=[],MOV=[],histF='tudo',USERS={},unsubUser=null,unsubData=[],view='estoque',area=null,q='',online=navigator.onLine;
 
 function readCfg(){
   const m=location.hash.match(/[#&]c=([A-Za-z0-9_\-]+)/);
@@ -240,6 +240,7 @@ const isMgr=()=>!!me&&me.papel==='gerente';
 const myAreas=()=>isMgr()?AK.slice():AK.filter(a=>me&&Array.isArray(me.areas)&&me.areas.includes(a));
 const itemsOf=a=>Object.values(ITEMS).filter(i=>i.area===a).sort((x,y)=>(x.cat+'\u0000'+x.nome).localeCompare(y.cat+'\u0000'+y.nome,'pt-BR'));
 const needOf=a=>itemsOf(a).filter(i=>status(i)!=='ok');
+const pedOf=a=>Object.values(PED).filter(p=>p.area===a).sort((x,y)=>x.t-y.t);
 const fbErr=e=>{const c=(e&&e.code)||'';return c.includes('permission')?'Sem permissão para isso.':c.includes('network')||c.includes('unavailable')?'Sem internet. Tente de novo.':c.includes('too-many')?'Muitas tentativas. Espere um pouco.':c.includes('invalid-credential')||c.includes('wrong-password')||c.includes('user-not-found')||c.includes('invalid-email')?'Usuário ou senha errados.':c.includes('email-already')?'Esse usuário já existe.':c.includes('weak-password')?'A senha precisa de pelo menos 6 caracteres.':'Não deu certo ('+(c||(e&&e.message)||'erro')+').'};
 
 // ---------------- telas de entrada ----------------
@@ -298,12 +299,15 @@ async function onAuth(u){
     if(!creating)show('app');
   },()=>{if(!creating)show('noaccess')});
 }
-function stopData(){unsubData.forEach(f=>{try{f()}catch(e){}});unsubData=[];ITEMS={};LOG=[];MOV=[];USERS={}}
+function stopData(){unsubData.forEach(f=>{try{f()}catch(e){}});unsubData=[];ITEMS={};PED={};LOG=[];MOV=[];USERS={}}
 function startData(){
   stopData();const FS=F[2];
   unsubData.push(FS.onSnapshot(D('config/main'),s=>{CONF=s.exists()?s.data():{};soft()},()=>{}));
   const onItems=area=>s=>{if(area)Object.keys(ITEMS).forEach(k=>{if(ITEMS[k].area===area)delete ITEMS[k]});else ITEMS={};s.docs.forEach(d=>{ITEMS[d.id]=Object.assign({id:d.id},d.data())});soft()};
   const fail=e=>toast(fbErr(e));
+  const onPed=area=>s=>{if(area)Object.keys(PED).forEach(k=>{if(PED[k].area===area)delete PED[k]});else PED={};s.docs.forEach(d=>{PED[d.id]=Object.assign({id:d.id},d.data())});soft()};
+  if(isMgr())unsubData.push(FS.onSnapshot(FS.collection(db,'compras'),onPed(null),fail));
+  else myAreas().forEach(a=>unsubData.push(FS.onSnapshot(FS.query(FS.collection(db,'compras'),FS.where('area','==',a)),onPed(a),fail)));
   if(isMgr()){
     unsubData.push(FS.onSnapshot(FS.collection(db,'items'),onItems(null),fail));
     unsubData.push(FS.onSnapshot(FS.query(FS.collection(db,'log'),FS.orderBy('t','desc'),FS.limit(200)),s=>{LOG=s.docs.map(d=>d.data());soft()},fail));
@@ -342,7 +346,7 @@ function render(){
   if(screen!=='app'||!me)return;
   const areas=myAreas(),mgr=isMgr();
   if(!areas.includes(area))area=areas[0]||null;
-  const need=areas.reduce((t,a)=>t+needOf(a).length,0);
+  const need=areas.reduce((t,a)=>t+needOf(a).length+pedOf(a).length,0);
   const nav=[['estoque','Estoque'],['comprar','Comprar']].concat(mgr?[['hist','Histórico'],['ajustes','Ajustes']]:[]);
   let h='<div class="wrap"><header class="appbar"><div class="hrow">'+logoImg()+'<div class="grow"><p class="brand">My Drinks</p><span class="role">'+esc(me.nome)+' · '+(mgr?'Gerente':'Equipe')+'</span><div class="hint">'+TITLES[view]+(view==='estoque'&&area?' · '+AREAS[area].nome:'')+'</div></div><div class="hright"><button class="out-btn" data-act="logout">Sair</button><span class="sync'+(online?'':' off')+'"><i></i>'+(online?'Salvo':'Sem internet')+'</span></div></div></header><main>';
   if(!online)h+='<div class="warn">Sem internet. As mudanças ficam guardadas e sobem quando a conexão voltar.</div>';
@@ -375,13 +379,19 @@ function viewArea(a){
   return h;
 }
 function viewShop(){
-  const areas=myAreas(),tot=areas.reduce((t,a)=>t+needOf(a).length,0);
-  let h='<div class="list">';
-  if(!tot)return h+'<p class="empty">🌈 Tudo acima do mínimo. Nada para comprar.</p></div>';
-  if(isMgr()){const all=areas.reduce((a,x)=>a.concat(needOf(x)),[]),sem=all.filter(i=>!(+i.custo>0)).length;h+='<p class="vline">Custo estimado da lista: <b>'+brl(all.reduce((t,i)=>t+buyOf(i)*(+i.custo||0),0))+'</b>'+(sem?' · '+sem+' itens sem preço':'')+'</p>'}
-  h+='<div class="note">Itens no mínimo ou abaixo. A sugestão de compra deixa cada um com o dobro do mínimo.</div><div class="row" style="margin-top:0"><button class="btn pri" data-act="copyshop">Copiar para o WhatsApp</button><button class="btn" data-act="printshop">🖨 Imprimir lista</button></div>';
+  const areas=myAreas(),tot=areas.reduce((t,a)=>t+needOf(a).length,0),peds=areas.reduce((t,a)=>t+pedOf(a).length,0);
+  let h='<div class="list"><div class="row" style="margin-top:0"><button class="btn pri" data-act="pedir">+ Pôr na lista</button>'+(tot||peds?'<button class="btn" data-act="copyshop">Copiar p/ WhatsApp</button>':'')+'</div>';
+  if(tot||peds)h+='<div class="row" style="margin-top:8px"><button class="btn" data-act="printshop">🖨 Imprimir lista</button></div>';
+  h+='<h3>Pedidos da equipe</h3>';
+  if(!peds)h+='<p class="small mut" style="margin:0">Nada pedido. Toque em "+ Pôr na lista" para pedir algo.</p>';
+  else areas.forEach(a=>{const n=pedOf(a);if(!n.length)return;
+    h+='<p class="small mut" style="margin:10px 0 6px"><span class="dot" style="background:'+AREAS[a].cor+';margin-right:6px"></span>'+AREAS[a].nome+'</p><ul>'+n.map(p=>'<li><span>'+esc(p.nome)+' <b>'+fmt(p.qtd)+' '+esc(p.un)+'</b>'+(p.obs?'<br><small class="mut">'+esc(p.obs)+'</small>':'')+'<br><small class="mut">pedido por '+esc(p.quem)+'</small></span><span style="display:flex;gap:6px"><button class="icon-btn" data-act="pedok" data-id="'+p.id+'">Chegou</button><button class="icon-btn" data-act="peddel" data-id="'+p.id+'" aria-label="Tirar da lista">×</button></span></li>').join('')+'</ul>'});
+  h+='<h3>Abaixo do mínimo</h3>';
+  if(!tot)return h+'<p class="small mut" style="margin:0">🌈 Tudo acima do mínimo.</p></div>';
+  if(isMgr()){const all=areas.reduce((a,x)=>a.concat(needOf(x)),[]),sem=all.filter(i=>!(+i.custo>0)).length;h+='<p class="vline">Custo estimado: <b>'+brl(all.reduce((t,i)=>t+buyOf(i)*(+i.custo||0),0))+'</b>'+(sem?' · '+sem+' itens sem preço':'')+'</p>'}
+  h+='<p class="small mut" style="margin:0 0 6px">A sugestão deixa cada item com o dobro do mínimo.</p>';
   areas.forEach(a=>{const n=needOf(a);if(!n.length)return;
-    h+='<h3><span class="dot" style="background:'+AREAS[a].cor+'"></span>'+AREAS[a].nome+'</h3><ul>'+n.map(i=>'<li><span>'+esc(i.nome)+' <small class="mut">tem '+fmt(i.qtd)+'</small></span><span>'+esc(buyTxt(i))+(isMgr()&&+i.custo>0?'<br><small class="mut">≈ '+brl(buyOf(i)*i.custo)+'</small>':'')+'</span></li>').join('')+'</ul>'});
+    h+='<p class="small mut" style="margin:10px 0 6px"><span class="dot" style="background:'+AREAS[a].cor+';margin-right:6px"></span>'+AREAS[a].nome+'</p><ul>'+n.map(i=>'<li><span>'+esc(i.nome)+' <small class="mut">tem '+fmt(i.qtd)+'</small></span><span>'+esc(buyTxt(i))+(isMgr()&&+i.custo>0?'<br><small class="mut">≈ '+brl(buyOf(i)*i.custo)+'</small>':'')+'</span></li>').join('')+'</ul>'});
   return h+'</div>';
 }
 function viewHist(){
@@ -404,6 +414,7 @@ function viewTeam(){
   let h='<div id="inst" style="margin-bottom:8px"></div><div class="list"><h3 style="margin-top:4px">Unidades</h3></div><p class="small mut" style="margin:0 0 8px">Aparecem na hora de cadastrar um item e em "Vem em" (caixa, fardo…).</p><div class="checks" style="margin-bottom:8px">'+unitsList().map(u=>'<span class="area" style="cursor:default">'+esc(u)+' <button data-act="unitdel" data-v="'+esc(u)+'" aria-label="Tirar '+esc(u)+'" style="border:0;background:none;color:var(--mut);font-size:17px;cursor:pointer;padding:0 0 0 4px">×</button></span>').join('')+'</div>';
   h+='<div class="bar2"><input id="newUnit" maxlength="20" placeholder="Nova unidade, ex.: engradado" aria-label="Nova unidade"><button class="btn" data-act="unitadd">Adicionar</button></div>';
   h+='<div class="list"><h3>Zerar estoque</h3></div><p class="small mut" style="margin:0 0 8px">Volta as quantidades para 0, por área. Itens, mínimos e preços continuam.</p><button class="btn danger" data-act="zerar" style="width:100%">Zerar estoque…</button>';
+  h+='<div class="list"><h3>Regras do Firebase</h3></div><p class="small mut" style="margin:0 0 8px">Quando o app ganhar algo novo, copie e cole de novo em Firestore Database › Regras › Publicar.</p><button class="btn" data-act="copyrules" style="width:100%">Copiar regras do Firestore</button>';
   h+='<div class="list"><h3>Equipe</h3></div>';
   h+='<div class="note"><b>Como a equipe entra:</b> crie o login de cada pessoa aqui, depois mande o link do app. Ela abre o link, entra com o usuário e a senha, e vê só as áreas que você marcou.</div>';
   h+='<div class="row" style="margin-top:0"><button class="btn pri" data-act="newuser">+ Novo login</button><button class="btn" data-act="copylink">Copiar link do app</button></div>';
@@ -436,6 +447,48 @@ function dlg(html,onSubmit,keep){
   $('dlg').showModal();const first=f.querySelector('input:not([type=checkbox]):not([type=radio])');if(first){first.focus();if(first.select)first.select()}
 }
 const num=v=>Math.max(0,parseFloat(String(v==null?'':v).replace(',','.'))||0);
+function entrada(i,n,preco){
+  const FS=F[2],antes=+i.qtd||0,depois=Math.round((antes+n)*100)/100,up={qtd:FS.increment(n),at:Date.now(),by:me.nome};
+  if(isMgr()&&preco>0){up.custo=preco;i.custo=preco}
+  i.qtd=depois;
+  FS.updateDoc(D('items/'+i.id),up).catch(e=>toast(fbErr(e)));
+  logMov(i,antes,depois,'compra');
+  FS.setDoc(D('mov/'+rid()),{t:Date.now(),uid:me.uid,quem:me.nome,item:i.id,nome:i.nome,area:i.area,tipo:'compra',qtd:n,un:i.un,custo:+i.custo||0,obs:''}).catch(()=>{});
+}
+function pedirDlg(){
+  const areas=myAreas(),a0=AREAS[area]&&areas.includes(area)?area:areas[0];
+  const opts=a=>itemsOf(a).map(i=>'<option value="'+esc(i.nome)+'">').join('');
+  dlg('<h2>Pôr na lista de compras</h2><div class="grid">'+
+    (areas.length>1?'<label class="full">Área<select name="area">'+areas.map(a=>'<option value="'+a+'"'+(a===a0?' selected':'')+'>'+AREAS[a].nome+'</option>').join('')+'</select></label>':'<input type="hidden" name="area" value="'+a0+'">')+
+    '<label class="full">O que comprar<input name="nome" list="pedItens" required maxlength="60" autocomplete="off" placeholder="ex.: Limão tahiti ou detergente"><datalist id="pedItens">'+opts(a0)+'</datalist></label>'+
+    '<label>Quantidade<input name="qtd" type="text" inputmode="decimal" autocomplete="off" required placeholder="ex.: 5"></label>'+
+    '<label>Unidade<select name="un">'+unitsList().map(u=>'<option value="'+esc(u)+'">'+esc(u)+'</option>').join('')+'</select></label>'+
+    '<label class="full">Observação (opcional)<input name="obs" maxlength="60" placeholder="ex.: pro fim de semana, marca X"></label><p class="err full" id="pErr"></p>'+
+    '</div><div class="row"><button class="btn" value="x" formnovalidate>Cancelar</button><button class="btn pri" value="ok">Pôr na lista</button></div>',
+  (fd,v)=>{
+    if(v!=='ok')return;
+    const ar=String(fd.get('area')),nome=String(fd.get('nome')||'').trim().slice(0,60),n=num(fd.get('qtd'));
+    if(!nome){$('pErr').textContent='Diga o que comprar.';return false}
+    if(!(n>0)){$('pErr').textContent='Digite a quantidade.';return false}
+    const it=itemsOf(ar).find(i=>i.nome.toLowerCase()===nome.toLowerCase());
+    F[2].setDoc(D('compras/'+rid()),{t:Date.now(),uid:me.uid,quem:me.nome,area:ar,item:it?it.id:'',nome:it?it.nome:nome,qtd:n,un:String(fd.get('un')||'un').slice(0,20),obs:String(fd.get('obs')||'').trim().slice(0,60)}).catch(e=>toast(fbErr(e)));
+    toast((it?it.nome:nome)+' na lista');
+  });
+  const f=$('form'),fill=()=>{const ar=f.area.value,it=itemsOf(ar).find(i=>i.nome.toLowerCase()===f.nome.value.trim().toLowerCase());if(!it)return;const u=hasEmb(it)?it.emb:unit(it.un);if(![...f.un.options].some(o=>o.value===u))f.un.add(new Option(u,u));f.un.value=u};
+  f.nome.addEventListener('input',fill);f.nome.addEventListener('change',fill);
+  if(f.area.tagName==='SELECT')f.area.onchange=()=>{$('pedItens').innerHTML=opts(f.area.value)};
+}
+function pedOkDlg(p){
+  const it=p.item&&ITEMS[p.item];
+  let base=0;if(it){if(p.un===unit(it.un))base=p.qtd;else if(hasEmb(it)&&p.un===it.emb)base=Math.round(p.qtd*it.embQ*100)/100}
+  dlg('<h2>Chegou?</h2><p class="small mut" style="margin:-6px 0 12px">'+esc(p.nome)+': '+fmt(p.qtd)+' '+esc(p.un)+', pedido por '+esc(p.quem)+'</p>'+
+    (base>0?'<p class="small" style="margin:0 0 6px">Dar entrada de <b>'+fmt(base)+' '+esc(unit(it.un))+'</b> no estoque e tirar da lista?</p>':'<p class="small mut" style="margin:0 0 6px">'+(it?'A unidade do pedido é diferente da do estoque: conte pelo número do item depois.':'Esse item não está no estoque, então só sai da lista.')+'</p>')+
+    '<div class="row">'+(base>0?'<button class="btn" value="so" formnovalidate>Só tirar da lista</button><button class="btn pri" value="ok">Dar entrada</button>':'<button class="btn" value="x" formnovalidate>Cancelar</button><button class="btn pri" value="so">Tirar da lista</button>')+'</div>',
+  (fd,v)=>{
+    if(v==='ok'&&base>0){entrada(it,base,0);toast('Entrada: '+it.nome+' +'+fmt(base)+' '+unit(it.un))}
+    if(v==='ok'||v==='so'){delete PED[p.id];F[2].deleteDoc(D('compras/'+p.id)).catch(e=>toast(fbErr(e)))}
+  });
+}
 function countDlg(i){
   const mgr=isMgr(),u=esc(unit(i.un));
   const T={contagem:['Contagem','Quanto tem agora ('+u+')'],compra:['Chegou compra','Quantos chegaram ('+u+')'],perda:['Perda','Quanto perdeu ('+u+')'],casa:['Consumo da casa','Quanto a casa usou ('+u+')']};
@@ -539,13 +592,14 @@ function doPrint(o,as){
   let h='<h1>My Drinks Lounge Bar · '+(compras?'Lista de compras':'Estoque')+'</h1><div class="bar"></div><div class="pm">'+d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' · impresso por '+esc(me.nome)+'</div>';
   let any=false;
   as.forEach(a=>{
-    const list=compras?needOf(a):itemsOf(a);if(!list.length)return;any=true;
+    const list=compras?needOf(a):itemsOf(a),pl=compras?pedOf(a):[];if(!list.length&&!pl.length)return;any=true;
     h+='<h2>'+AREAS[a].nome+'</h2>'+(isMgr()?'<div class="pm">'+(compras?'Custo estimado: '+brl(list.reduce((t,i)=>t+buyOf(i)*(+i.custo||0),0)):'Valor em estoque: '+brl(list.reduce((t,i)=>t+valOf(i),0)))+'</div>':'')+'<table><thead><tr>'+(compras?'<th>Item</th><th>Tem</th><th>Comprar</th><th style="width:18%">Comprado</th>':'<th>Item</th><th>Tem</th><th>Mínimo</th><th>Situação</th><th style="width:18%">Contagem</th>')+'</tr></thead><tbody>';
     let cat='';
     list.forEach(i=>{if(i.cat!==cat){cat=i.cat;h+='<tr class="c"><td colspan="'+(compras?4:5)+'">'+esc(cat)+'</td></tr>'}
       h+=compras?'<tr><td>'+esc(i.nome)+'</td><td class="n">'+fmt(i.qtd)+' '+esc(unit(i.un))+'</td><td class="n">'+esc(buyTxt(i))+'</td><td></td></tr>'
         :'<tr><td>'+esc(i.nome)+'</td><td class="n">'+fmt(i.qtd)+' '+esc(unit(i.un))+'</td><td class="n">'+fmt(i.min)+'</td><td>'+stTxt[status(i)]+'</td><td></td></tr>'});
     h+='</tbody></table>';
+    if(pl.length)h+='<table><thead><tr><th>Pedido</th><th>Quanto</th><th>Quem pediu</th><th style="width:18%">Comprado</th></tr></thead><tbody>'+pl.map(p=>'<tr><td>'+esc(p.nome)+(p.obs?' <i>('+esc(p.obs)+')</i>':'')+'</td><td class="n">'+fmt(p.qtd)+' '+esc(p.un)+'</td><td>'+esc(p.quem)+'</td><td></td></tr>').join('')+'</tbody></table>';
   });
   if(!any)h+='<p>Nada para imprimir: '+(compras?'nenhum item no mínimo.':'sem itens.')+'</p>';
   $('print').innerHTML=h;window.print();
@@ -563,6 +617,7 @@ function zerarDlg(){
 function saveUnits(L){CONF.unidades=L;F[2].setDoc(D('config/main'),Object.assign({},CONF,{unidades:L,t:Date.now()})).catch(e=>toast(fbErr(e)));render()}
 function shopText(){
   let t='*Lista de compras · My Drinks*\n';
+  const pe=myAreas().reduce((x,a)=>x.concat(pedOf(a)),[]);if(pe.length){t+='\n*Pedidos*\n';pe.forEach(p=>{t+='• '+p.nome+': '+fmt(p.qtd)+' '+p.un+(p.obs?' ('+p.obs+')':'')+'\n'})}
   myAreas().forEach(a=>{const n=needOf(a);if(!n.length)return;t+='\n*'+AREAS[a].nome+'*\n';n.forEach(i=>{t+='• '+i.nome+': comprar '+buyTxt(i)+' (tem '+fmt(i.qtd)+')\n'})});
   if(isMgr()){const all=myAreas().reduce((a,x)=>a.concat(needOf(x)),[]),v=all.reduce((t,i)=>t+buyOf(i)*(+i.custo||0),0);if(v>0)t+='\n*Custo estimado: '+brl(v)+'*\n'}
   return t;
@@ -578,6 +633,9 @@ document.addEventListener('click',e=>{
   const a=b.dataset.act,i=ITEMS[b.dataset.id];
   if(a==='nav'){view=b.dataset.v;q='';render();window.scrollTo(0,0)}
   else if(a==='install'&&instEvt){const ev=instEvt;ev.prompt();ev.userChoice.then(()=>{instEvt=null;updInst()}).catch(()=>{})}
+  else if(a==='pedir')pedirDlg();
+  else if(a==='pedok'&&PED[b.dataset.id])pedOkDlg(PED[b.dataset.id]);
+  else if(a==='peddel'&&PED[b.dataset.id]){const p=PED[b.dataset.id];delete PED[p.id];render();F[2].deleteDoc(D('compras/'+p.id)).catch(e=>toast(fbErr(e)));toast(p.nome+' saiu da lista')}
   else if(a==='zerar'&&isMgr())zerarDlg();
   else if(a==='unitadd'&&isMgr()){const v=String($('newUnit').value||'').trim().toLowerCase().slice(0,20);if(!v)return;const L=unitsList().slice();if(L.includes(v)){toast('Essa unidade já existe');return}L.push(v);saveUnits(L);toast('Unidade '+v+' adicionada')}
   else if(a==='unitdel'&&isMgr()){const L=unitsList().filter(u=>u!==b.dataset.v);if(L.length)saveUnits(L)}
