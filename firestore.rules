@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function ownerDoc() { return /databases/$(database)/documents/meta/owner; }
+    function userDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function isOwner() { return signed() && exists(ownerDoc()) && get(ownerDoc()).data.uid == request.auth.uid; }
+    function active() { return signed() && exists(userDoc()) && get(userDoc()).data.ativo == true; }
+    function isMgr() { return isOwner() || (active() && get(userDoc()).data.papel == 'gerente'); }
+    function canArea(a) { return isMgr() || (active() && a in get(userDoc()).data.areas); }
+    function okItem(d) {
+      return d.keys().hasOnly(['area', 'cat', 'nome', 'un', 'min', 'qtd', 'at', 'by', 'custo', 'emb', 'embQ'])
+        && (!('custo' in d) || (d.custo is number && d.custo >= 0))
+        && (!('emb' in d) || (d.emb is string && d.emb.size() <= 20 && d.embQ is number && d.embQ > 0))
+        && d.area in ['bar', 'cozinha', 'geral'] && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 60
+        && d.cat is string && d.cat.size() <= 40 && d.un is string && d.un.size() <= 10
+        && d.min is number && d.min >= 0 && d.qtd is number && d.qtd >= 0;
+    }
+
+    match /meta/owner {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 't']);
+    }
+    match /users/{uid} {
+      allow read: if isMgr() || (signed() && request.auth.uid == uid);
+      allow create, update: if isMgr()
+        && request.resource.data.keys().hasOnly(['nome', 'login', 'papel', 'areas', 'ativo', 't'])
+        && request.resource.data.papel in ['gerente', 'equipe'] && request.resource.data.areas is list
+        && request.resource.data.ativo is bool
+        && (uid != get(ownerDoc()).data.uid || (request.resource.data.ativo == true && request.resource.data.papel == 'gerente'));
+      allow delete: if false;
+    }
+    match /config/{d} {
+      allow read: if signed();
+      allow write: if isMgr();
+    }
+    match /items/{id} {
+      allow read: if canArea(resource.data.area);
+      allow create: if isMgr() && okItem(request.resource.data);
+      allow delete: if isMgr();
+      allow update: if okItem(request.resource.data) && (isMgr()
+        || (canArea(resource.data.area)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qtd', 'at', 'by'])));
+    }
+    match /mov/{id} {
+      allow read: if isMgr();
+      allow create: if (active() || isOwner()) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'item', 'nome', 'area', 'tipo', 'qtd', 'un', 'custo', 'obs'])
+        && request.resource.data.tipo in ['compra', 'perda', 'casa']
+        && request.resource.data.qtd is number && request.resource.data.qtd > 0
+        && request.resource.data.custo is number && request.resource.data.obs is string && request.resource.data.obs.size() <= 60;
+      allow update, delete: if false;
+    }
+    match /log/{id} {
+      allow read: if isMgr();
+      allow create: if (active() || isOwner()) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['t', 'uid', 'quem', 'item', 'nome', 'area', 'antes', 'depois', 'tipo']);
+      allow update, delete: if false;
+    }
+  }
+}
